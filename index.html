@@ -1119,12 +1119,14 @@ function calcular(){
     });
   });
   a.adelantos.forEach(ad=>{ if(ad.colaborador) addShare(ad.colaborador, -num(ad.monto)); });
-  // lista y orden de colaboradores = los del Excel de personal cargado (si no hay, el orden fijo por defecto)
+  // colaboradores = los del Excel de personal cargado (si no hay, la lista fija por defecto); se muestran en orden alfabético
   const ordenColab = state.personal.length ? state.personal : PERSONAL_ORDEN;
   const colaboradorNeto = ordenColab.map(nombre=>({nombre, monto: round2(personaNeto[norm(nombre)] ? personaNeto[norm(nombre)].monto : 0)}));
   Object.keys(personaNeto).forEach(k=>{
     if(!ordenColab.some(n=> norm(n)===k)) colaboradorNeto.push({nombre: personaNeto[k].nombre, monto: round2(personaNeto[k].monto)});
   });
+  // orden alfabético (A–Z) de los nombres del archivo de personal
+  colaboradorNeto.sort((x,y)=> String(x.nombre).trim().localeCompare(String(y.nombre).trim(),'es',{sensitivity:'base'}));
 
   // Tarjetas BOXES (turno1+turno2, manual) -> alimenta "Tarjetas de Crédito BOXES"
   const tarjBoxesTotal = round2(num(a.tarjBoxesTurno1) + num(a.tarjBoxesTurno2));
