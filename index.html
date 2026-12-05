@@ -813,7 +813,15 @@ function clearData(key){
    de combustible) y de paso completa los litros de totalizador si los encuentra;
    si no reconoce ese formato, cae al modo simple CODIGO/PRODUCTO/total. --- */
 const FUEL_CODES = ['00-00001','00-00002','00-00003','00-00004','00-00010'];
-const PRODUCT_KEY_MAP = { 'naftasuper':'naftaSuper','infinianafta':'infiniaNafta','diesel500':'diesel500','infiniadiesel':'infiniaDiesel','gnc':'gnc' };
+// Nombres con que los distintos reportes del sistema llaman a cada combustible (ya normalizados: sin espacios, puntos ni guiones)
+const PRODUCT_KEY_MAP = {
+  'naftasuper':'naftaSuper','super':'naftaSuper',
+  'infinianafta':'infiniaNafta','infinia':'infiniaNafta',
+  'diesel500':'diesel500','ddiesel500':'diesel500',
+  'infiniadiesel':'infiniaDiesel','goinfiniadiesel':'infiniaDiesel',
+  'gnc':'gnc'
+};
+function combustibleKeyDeProducto(nombre){ return PRODUCT_KEY_MAP[norm(nombre).replace(/-/g,'')] || null; }
 function importNoCombustiblesText(text){
   const allRows = parseAllRows(text);
   if(!allRows.length) return;
@@ -826,13 +834,12 @@ function importNoCombustiblesText(text){
     if(producto) lastProduct = producto;
     const col2 = (row[2]||'').toString().trim();
     if(col2 === 'SUB-TOTAL' && lastProduct){
-      const key = PRODUCT_KEY_MAP[norm(lastProduct)];
+      const key = combustibleKeyDeProducto(lastProduct);
       if(key){ litrosPorProducto[key] = num(row[3]); litrosEncontrados = true; }
     }
   }
   if(litrosEncontrados){
-    for(const key in PRODUCT_KEY_MAP){
-      const k = PRODUCT_KEY_MAP[key];
+    for(const k of new Set(Object.values(PRODUCT_KEY_MAP))){
       const totalDelDia = litrosPorProducto[k] || 0;
       const c = state.asiento.combustibles[k];
       // el total del archivo es el litraje completo del día: hay que volver a descontar lo que ya
@@ -846,7 +853,7 @@ function importNoCombustiblesText(text){
   for(const row of allRows){
     const idx = row.findIndex(c=> norm(c)==='diferenciadeprecios');
     if(idx>=0 && row[idx+1]!==undefined && row[idx+1]!==''){
-      state.asiento.difPrecios = -num(row[idx+1]);
+      state.asiento.difPrecios = (-num(row[idx+1])) || 0;
       break;
     }
   }
@@ -865,7 +872,7 @@ function importNoCombustiblesText(text){
       const codigo = (r[0]||'').toString().trim();
       const producto = (r[1]||'').toString().trim();
       if(!producto) continue;
-      if(FUEL_CODES.includes(codigo)) continue;
+      if(FUEL_CODES.includes(codigo) || combustibleKeyDeProducto(producto)) continue; // combustibles (por código o por nombre) no van en "no combustibles"
       const total = num(r[3]) + num(r[5]);
       if(total <= 0) continue; // descarta descuentos/promos (importes negativos), no son productos de playa
       data.push({codigo, producto, total});
