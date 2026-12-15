@@ -248,6 +248,7 @@ table.xls td.full{background:#fff8ea;}
         <h2>Ajustes varios</h2>
         <div class="grid cols2">
           <div class="field"><label>Ajuste YER</label><input class="manual" type="text" inputmode="decimal" id="a-ajusteYer" onchange="app.setNum('asiento.ajusteYer', this.value)"></div>
+          <div class="field"><label>Ingresos Efectivo</label><input class="manual" type="text" inputmode="decimal" id="a-ingresosEfectivo" onchange="app.setNum('asiento.ingresosEfectivo', this.value)"></div>
           <div class="field"><label>Diferencia de precios</label><input class="manual" type="text" inputmode="decimal" id="a-difPrecios" onchange="app.setNum('asiento.difPrecios', this.value)"></div>
           <div class="field"><label>Dtos. App agregados (a restar)</label><input class="manual" type="text" inputmode="decimal" id="a-dtosApp" onchange="app.setNum('asiento.dtosAppAgregados', this.value)"></div>
           <div class="field"><label>Otros canjes — Playa</label><input class="manual" type="text" inputmode="decimal" id="a-otrosCanjesPlaya" onchange="app.setNum('asiento.otrosCanjesPlaya', this.value)"></div>
@@ -554,7 +555,6 @@ const HOJA_MANUAL_HABER = [
   {key:'intereseTarjetas', label:'Interese tarjetas'},
   {key:'sobranteBoxesHaber', label:'Sobrante Boxes'},
   {key:'ingresosCheques', label:'Ingresos por cheques'},
-  {key:'ingresosEfectivos', label:'Ingresos efectivos'},
 ];
 const DEFAULT_STATE = () => ({
   baseIngresos: [],
@@ -576,6 +576,7 @@ const DEFAULT_STATE = () => ({
       gnc:          {label:'GNC',            nTiers:2, litros1:0, litros2:0, precio1:0, precio2:0, extra: COMBUSTIBLE_EXTRA_LABELS.gnc.map(()=>({litros:0,precio:0}))},
     },
     ajusteYer: 0,
+    ingresosEfectivo: 0,
     difPrecios: 0,
     dtosAppAgregados: 0,
     otrosCanjesPlaya: 0,
@@ -1140,7 +1141,7 @@ function calcular(){
 
   const debeItems = [
     {concepto:'Recaudación FULL', monto: recaudacionFull},
-    {concepto:'Recaudación a depositar (Playa)', monto: recaudacionPlaya},
+    {concepto:'Recaudación a depositar (Playa)', monto: round2(recaudacionPlaya + num(a.ingresosEfectivo))},  // incluye "Ingresos Efectivo" (Ajustes varios)
     {concepto:'Tarjetas de crédito/débito Playa', monto: tarjetasPlayaTotal},
     {concepto:'Tarjetas de crédito/débito Full', monto: round2(tarjetasFullTotal + num(a.pedidosYaTarjetaFull))},
   ];
@@ -1197,12 +1198,13 @@ function calcular(){
   });
   // renglones de la hoja original sin fuente de datos propia (Filtros, intereses, Boxes, cheques, efectivo)
   HOJA_MANUAL_HABER.forEach(r=>{ haberItems.push({concepto:r.label, monto: hojaVal(r.key), hojaKey:r.key}); });
+  haberItems.push({concepto:'Ingresos efectivos', monto: round2(num(a.ingresosEfectivo))});
 
   const totalDebe = debeItems.reduce((s,x)=> s+num(x.monto),0);
   const totalHaber = haberItems.reduce((s,x)=> s+num(x.monto),0);
 
   return {
-    playaTurnos, fullTurnos, recaudacionFull, recaudacionFullBruta, recaudacionPlaya, recaudacionPlayaBruta, adelantosTotal, adelantosPlayaTotal, adelantosFullTotal, colaboradorNeto,
+    ingresosEfectivo: round2(num(a.ingresosEfectivo)), playaTurnos, fullTurnos, recaudacionFull, recaudacionFullBruta, recaudacionPlaya, recaudacionPlayaBruta, adelantosTotal, adelantosPlayaTotal, adelantosFullTotal, colaboradorNeto,
     rutaPorTurno, rutaTotal,
     ctaCtePlaya, mpPlaya, appYpfPlaya, dtoAppPlaya, ctaCteFull, mpFull, appYpfFull, dtoAppFull,
     pedidosYa, combustibles, importeCombustibleTotal, lubricantesPlaya,
@@ -1255,7 +1257,7 @@ function buildHoja(c){
   const tarjPlayaT = round2(tarjP.reduce((t,x)=>t+x,0));
   const tarjFullT = round2(tarjF.reduce((t,x)=>t+x,0) + num(a.pedidosYaTarjetaFull));
   const tarjBoxesT = round2(num(a.tarjBoxesTurno1)+num(a.tarjBoxesTurno2));
-  dM(4,'boxes4'); dC(5,c.recaudacionFull); dC(6,c.recaudacionPlaya); dC(7,tarjBoxesT);
+  dM(4,'boxes4'); dC(5,c.recaudacionFull); dC(6, round2(c.recaudacionPlaya + c.ingresosEfectivo)); dC(7,tarjBoxesT);
   dC(10,tarjPlayaT); dC(11,tarjFullT);
   for(let i=0;i<5;i++) dC(15+i, rutaP[i]);
   dM(21,'ypfRutaLubricante');
@@ -1323,7 +1325,7 @@ function buildHoja(c){
   }
   canj(95,'lunchera');
   H[96] = {label:TPL_C[96], hoja:'ingresosCheques', val:hojaVal('ingresosCheques')};
-  H[97] = {label:TPL_C[97], hoja:'ingresosEfectivos', val:hojaVal('ingresosEfectivos')};
+  H[97] = {label:TPL_C[97], val:round2(c.ingresosEfectivo)};
 
   const rows = [];
   for(let r=4;r<=97;r++) rows.push({r, d:D[r]||null, h:H[r]||null});
@@ -1799,6 +1801,7 @@ function renderAll(){
   document.getElementById('a-fullBase').value = a.fullBase ?? '';
   document.getElementById('a-fechaPeya').value = a.fechaPeya;
   document.getElementById('a-ajusteYer').value = a.ajusteYer || '';
+  document.getElementById('a-ingresosEfectivo').value = a.ingresosEfectivo ? fmtInputNum(a.ingresosEfectivo) : '';
   document.getElementById('a-difPrecios').value = a.difPrecios || '';
   document.getElementById('a-dtosApp').value = a.dtosAppAgregados || '';
   document.getElementById('a-otrosCanjesPlaya').value = a.otrosCanjesPlaya || '';
