@@ -257,19 +257,19 @@ table.xls td.full{background:#fff8ea;}
       </div>
 
       <div class="card">
+        <details id="card-dif-playa">
+          <summary class="card-summary"><span class="chev">▸</span> Faltantes y sobrantes — Playa (por turno)</summary>
+          <div id="dif-playa"></div>
+        </details>
+      </div>
+
+      <div class="card">
         <h2>Personal</h2>
         <div class="personal-pool" id="personal-pool"></div>
         <div style="display:flex;gap:6px;margin-top:8px;">
           <input id="add-personal-input" placeholder="Agregar nombre suelto…" onkeydown="if(event.key==='Enter'){event.preventDefault();app.addPersonalManual();}">
           <button class="btn ghost" style="white-space:nowrap;" onclick="app.addPersonalManual()">+ Agregar</button>
         </div>
-      </div>
-
-      <div class="card">
-        <details id="card-dif-playa">
-          <summary class="card-summary"><span class="chev">▸</span> Faltantes y sobrantes — Playa (por turno)</summary>
-          <div id="dif-playa"></div>
-        </details>
       </div>
 
       <div class="card">
@@ -1525,13 +1525,17 @@ function renderGrupos(containerId, grupos){
   });
   document.getElementById(containerId).innerHTML = html;
 }
-// La tarjeta de faltante/sobrante solo se muestra si hay alguna diferencia en ese grupo; si se muestra, queda abierta.
-function setCardOpen(id, isOpen){
+// La tarjeta de faltante/sobrante solo se muestra si hay alguna diferencia en ese grupo. Se abre sola únicamente
+// cuando aparece por primera vez; después se respeta si la persona la dejó abierta o contraída (así, al arrastrar
+// nombres, no se expanden las que estaban cerradas).
+function setCardOpen(id, hayDiferencias){
   const el = document.getElementById(id);
   if(!el) return;
-  el.open = isOpen;
   const card = el.closest('.card');
-  if(card) card.style.display = isOpen ? '' : 'none';
+  const estabaVisible = el.dataset.visible === '1';
+  if(hayDiferencias && !estabaVisible) el.open = true;
+  el.dataset.visible = hayDiferencias ? '1' : '0';
+  if(card) card.style.display = hayDiferencias ? '' : 'none';
 }
 function renderResumenFaltantesSobrantes(calc){
   const a = state.asiento;
