@@ -1309,7 +1309,7 @@ function buildHoja(c){
   }
   H[86] = {label:TPL_C[86], hoja:'sobranteBoxesHaber', val:hojaVal('sobranteBoxesHaber'), tag:'sob'};
   // Filas 87-90 sin datos (ya no se muestran "Sobrante Full"): el sobrante Full se suma a la línea FULL de su turno
-  // (queda el mismo total que el asiento) y se muestra en la celda contigua (columna Precio) de cada turno.
+  // (queda el mismo total que el asiento) y se muestra en la celda contigua (columna M/L) de cada turno.
   // ST2 y ST3 se suman en ST1.
   const sobFullTurno = [0,1,2,3].map(i=>{
     let v = c.sobranteFullCalc[i] ? c.sobranteFullCalc[i].valor : 0;
@@ -1329,10 +1329,9 @@ function buildHoja(c){
   for(let r=4;r<=97;r++) rows.push({r, d:D[r]||null, h:H[r]||null});
   const sum = o=> Object.values(o).reduce((t,x)=> t+(x.val||0),0);
   const totalDebe = round2(sum(D)), totalHaber = round2(sum(H));
-  // RESULTANTE SOB/FALT. (G68:G71): G69 = faltantes Playa/Full/Boxes + adelantos (B61:B96), G70 = sobrantes Playa/Boxes (F81:F86) + sobrantes Full (filas 87-90), G71 = G69-G70
+  // RESULTANTE SOB/FALT. (G68:G71): G69 = faltantes Playa/Full/Boxes + adelantos (B61:B96), G70 = sobrantes Playa/Boxes (F81:F86), G71 = G69-G70
   let g69=0; for(let r=61;r<=96;r++) if(D[r]) g69+=D[r].val||0;
   let g70=0; for(let r=81;r<=86;r++) if(H[r]) g70+=H[r].val||0;
-  for(let r=91;r<=94;r++) if(H[r] && H[r].sobranteTurno) g70+=H[r].sobranteTurno;   // sobrantes Full también cuentan en el resultante
   const resultante = {g69:round2(g69), g70:round2(g70), g71:round2(g69-g70)};
   const tarjetas = {
     playa: tarjP, full: tarjF, totalPlaya: tarjPlayaT, pedidosYa: num(a.pedidosYaTarjetaFull), totalFull: tarjFullT,
@@ -1762,7 +1761,7 @@ function renderResumen(){
         ml = manualAmountCell(state.asiento.canjes[hb.canjeKey], `app.setCanje('${hb.canjeKey}', this.value)`);
         pr = fmtHoja(hb.precio);
       } else if(hb.sobranteTurno!==undefined){
-        pr = fmtHojaColor(hb.sobranteTurno);   // sobrante Full del turno, en la celda contigua
+        ml = fmtHojaColor(hb.sobranteTurno);   // sobrante Full del turno: columna M/L (una celda a la izquierda de Precio)
       } else if(hb.ml!==undefined){
         ml = fmtHoja(hb.ml); pr = fmtHoja(hb.precio);
       }
@@ -1849,7 +1848,7 @@ function hojaFilas(c){
     if(hb){
       f[2]=hb.label;
       if(hb.ml!==undefined){ f[3]=fmtCopia(hb.ml); f[4]=fmtCopia(hb.precio); }
-      if(hb.sobranteTurno!==undefined) f[4]=fmtCopia(hb.sobranteTurno);
+      if(hb.sobranteTurno!==undefined) f[3]=fmtCopia(hb.sobranteTurno);
       f[5]=fmtCopia(hb.val);
     }
     if(G[r]!==undefined) f[6] = typeof G[r]==='string' ? G[r] : fmtCopia(G[r]);
